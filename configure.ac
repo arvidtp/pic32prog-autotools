@@ -17,6 +17,9 @@ AC_PROG_CC
 PKG_PROG_PKG_CONFIG
 AC_CANONICAL_HOST
 
+AC_ARG_VAR([MACOS_ARCH_FLAGS], [macOS architecture flags, e.g. -arch arm64 or -arch x86_64])
+AC_SUBST([MACOS_ARCH_FLAGS])
+
 WANT_HID=0
 WANT_USB=0
 WANT_SER=0
@@ -86,14 +89,15 @@ case $host_os in
             LIBUSB_PREFIX=`pkg-config --libs-only-L libusb-1.0 | cut -c3-`
             AC_SUBST([LIBUSB_PREFIX])
             PKG_CHECK_MODULES(LIBUSB, libusb-1.0,[
-                LIBUSB_LIBS="-framework IOKit -framework CoreFoundation -framework Security ${LIBUSB_PREFIX}/libusb-1.0.a -lobjc"
+                LIBUSB_LIBS="${MACOS_ARCH_FLAGS} -framework IOKit -framework CoreFoundation -framework Security ${LIBUSB_PREFIX}/libusb-1.0.a -lobjc"
             ],[WANT_USB=-1; WANT_HID=0])
         ])
         AS_IF([test "x$WANT_HID" = "x1"], [
             HID_SRC="hid/mac/hid.c"
             HID_OBJ='hid/mac/hid.$(OBJEXT)'
         ])
-
+        CFLAGS="${CFLAGS} ${MACOS_ARCH_FLAGS}"
+        CPPFLAGS="${CPPFLAGS} ${MACOS_ARCH_FLAGS}"
         ;;
     linux* )
         AM_CONDITIONAL([OSX], false)
