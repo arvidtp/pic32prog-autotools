@@ -17,6 +17,9 @@ AC_PROG_CC
 PKG_PROG_PKG_CONFIG
 AC_CANONICAL_HOST
 
+AC_ARG_VAR([MACOS_ARCH_FLAGS], [macOS architecture flags, e.g. -arch arm64 or -arch x86_64])
+AC_SUBST([MACOS_ARCH_FLAGS])
+
 WANT_HID=0
 WANT_USB=0
 WANT_SER=0
@@ -86,35 +89,15 @@ case $host_os in
             LIBUSB_PREFIX=`pkg-config --libs-only-L libusb-1.0 | cut -c3-`
             AC_SUBST([LIBUSB_PREFIX])
             PKG_CHECK_MODULES(LIBUSB, libusb-1.0,[
-                LIBUSB_LIBS="-framework IOKit -framework CoreFoundation ${LIBUSB_PREFIX}/libusb-1.0.a -lobjc"
+                LIBUSB_LIBS="${MACOS_ARCH_FLAGS} -framework IOKit -framework CoreFoundation -framework Security ${LIBUSB_PREFIX}/libusb-1.0.a -lobjc"
             ],[WANT_USB=-1; WANT_HID=0])
         ])
         AS_IF([test "x$WANT_HID" = "x1"], [
             HID_SRC="hid/mac/hid.c"
             HID_OBJ='hid/mac/hid.$(OBJEXT)'
         ])
-
-        OPT_ARCH=""
-
-        AC_ARG_ENABLE([32bit],
-            AS_HELP_STRING([--disable-32bit], [Disable 32-bit universal arch (OS X only)]))
-        AC_ARG_ENABLE([64bit],
-            AS_HELP_STRING([--disable-64bit], [Disable 64-bit universal arch (OS X only)]))
-        AC_ARG_ENABLE([ppc],
-            AS_HELP_STRING([--enable-ppc], [Enable PowerPC universal arch (OS X only)]))
-
-        AS_IF([test "x$enable_32bit" != "xno"], [
-            OPT_ARCH="${OPT_ARCH} -arch i386"
-        ])
-        AS_IF([test "x$enable_64bit" != "xno"], [
-            OPT_ARCH="${OPT_ARCH} -arch x86_64"
-        ])
-        AS_IF([test "x$enable_ppc" = "xyes"], [
-            OPT_ARCH="${OPT_ARCH} -arch ppc"
-        ])
-
-        AC_SUBST([OPT_ARCH])
-
+        CFLAGS="${CFLAGS} ${MACOS_ARCH_FLAGS}"
+        CPPFLAGS="${CPPFLAGS} ${MACOS_ARCH_FLAGS}"
         ;;
     linux* )
         AM_CONDITIONAL([OSX], false)
