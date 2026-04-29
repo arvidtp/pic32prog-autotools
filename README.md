@@ -16,7 +16,7 @@ Compiling is known to work on:
 * Linux (Debian Jessie, etc)
 * FreeBSD 10.3
 * OpenBSD 5.9
-* OS X Snow Leopard
+* macOS 15 Sequoia arm64
 
 Cross-compiling on Linux is known to work for:
 
@@ -43,17 +43,23 @@ For the full list run:
 
     $ ./configure --help
 
-OS X Fat Binaries:
+macOS Binaries:
 -----------------
 
-By default on OS X fat binaries (32-bit + 64-bit) will be built. This depends
-on libusb-1.0 being built in *universal* mode on your system (using Homebrew).
+By default on OS X fat binaries (x86_64 + arm64) will NOT be built. For now we build them separately and then combine them with lipo or another tool.
 
-To disable one of the architectures if you don't have a universal libusb you can:
+Compiling for both architectures may depend on libusb-1.0 being built in *universal* mode on your system (using Homebrew), and on having extra stuff installed for cross-compilation to the other architecture.
 
-    $ ./configure --disable-32bit
+Build for arm64, current macOS as minimum:
 
-or:
+    $ autoreconf -fi
+    $ ./configure MACOS_ARCH_FLAGS="-arch arm64"
+    $ make
 
-    $ ./configure --disable-64bit
+Build for arm64, macOS 11 as minimum (first release of macOS for arm64)
 
+    $ autoreconf -fi
+    $ export MACOSX_DEPLOYMENT_TARGET=11.0
+    $ export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+    $ ./configure MACOS_ARCH_FLAGS="-arch arm64 -mmacosx-version-min=11.0"
+    $ make
